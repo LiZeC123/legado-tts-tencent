@@ -2,67 +2,104 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"os"
 	"sync"
+
+	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 func main() {
+	initLog()
+
 	http.HandleFunc("/", handler)
 
-	fmt.Println("ListenAndServe")
+	log.Printf("ListenAndServe")
 	http.ListenAndServe(":8000", nil)
 }
 
+func initLog() {
+	logRotator := &lumberjack.Logger{
+		Filename:   "app.log",
+		MaxSize:    20,       
+		MaxBackups: 7,       
+		MaxAge:     7,         
+		Compress:   true,     
+	}
+
+	multiWriter := io.MultiWriter(os.Stdout, logRotator)
+	log.SetOutput(multiWriter)
+
+	log.SetFlags(log.LstdFlags | log.Lshortfile)
+}
+
 func handler(w http.ResponseWriter, r *http.Request) {
-	bytes, err := io.ReadAll(r.Body)
+	req, err := loadRequest(r.Body)
 	if err != nil {
-		fmt.Printf("Recv Error: %v\n", err)
+		log.Printf("Recv Error: %v", err)
+		w.WriteHeader(500)
 		return
+	}
+
+	rst, err := makeWav(req)
+	if err != nil {
+		log.Printf("Make Wav Error: %v", err)
+		w.WriteHeader(500)
+		return
+	}
+
+	w.Header().Add("Content-Type", "audio/wav")
+	n, err := w.Write(rst)
+	if err != nil {
+		log.Printf("Write Error: %v", err)
+		w.WriteHeader(500)
+		return
+	}
+
+	log.Printf("Handle Success, Req: %v Rst Len: %v", req.ToPrintReq(), n)
+	w.WriteHeader(200)
+}
+
+func loadRequest(body io.ReadCloser) (*LegadoReq, error) {
+	defer body.Close()
+
+	bytes, err := io.ReadAll(body)
+	if err != nil {
+		return nil, err
 	}
 
 	m := map[string]string{}
 	err = json.Unmarshal(bytes, &m)
 	if err != nil {
-		fmt.Printf("Recv Error: %v\n", err)
-		return
+		return nil, err
 	}
 
-	w.WriteHeader(200)
-	w.Header().Add("Content-Type", "audio/mpeg")
+	return CreateLegadoReqFromMap(m)
+}
 
-	fmt.Printf("Recv: %v\n", m)
-
-	texts := SplitText(m["text"])
-	chatName := m["chat_name"]
-	speed := m["speed"]
-
-	wavs := make([][]byte, len(texts))
+func makeWav(req *LegadoReq) ([]byte, error) {
+	wavs := make([][]byte, len(req.Texts))
 
 	var wg sync.WaitGroup
-	for i, text := range texts {
+	for i, text := range req.Texts {
 		wg.Add(1)
 		go func(idx int, t string) {
 			defer wg.Done()
-			fmt.Printf("\tProcess Part %v: Len:(%v) %v\n", idx, len(t), t)
-			wavs[idx] = convert(t, chatName, speed)
-			fmt.Printf("\tProcess Part %v: Done\n", idx)
+			var err error
+			wavs[idx], err = convert(t, req.ChatName, req.Speed)
+			if err != nil {
+				log.Printf("Process Part Fail, err: %v", err)
+			}
 		}(i, text)
 	}
 	wg.Wait()
 
-	fmt.Printf("Merge Wav\n")
 	rst, err := MergeWAVBytes(wavs)
 	if err != nil {
-		fmt.Printf("Merge Wav Error: %v\n", err)
-		return
+		return nil, err
 	}
 
-	fmt.Printf("Write Rsp\n")
-	_, err = w.Write(rst)
-	if err != nil {
-		fmt.Printf("Write Error: %v\n", err)
-		return
-	}
+	return rst, nil
 }

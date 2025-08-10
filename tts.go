@@ -4,7 +4,6 @@ import (
 	"crypto/md5"
 	"encoding/base64"
 	"fmt"
-	"strconv"
 
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common"
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common/profile"
@@ -28,59 +27,45 @@ func initClient() *tts.Client {
 	return c
 }
 
-func hash(text string) string {
+func hash(text string) *string {
 	i := md5.New()
 	i.Write([]byte(text))
 	bytes := i.Sum(nil)
-	return fmt.Sprintf("%x", bytes)
+	v := fmt.Sprintf("%x", bytes)
+	return &v
 }
 
-func convert(text string, chatName string, speed string) []byte {
-	sessionId := hash(text)
-	voiceType := parseCharName(chatName)
-	speedV := parseSpeed(speed)
-
+func convert(text string, chatName int64, speed int) ([]byte, error) {
 	req := tts.NewTextToVoiceRequest()
 	req.Text = &text
-	req.SessionId = &sessionId
-	req.VoiceType = &voiceType
-	req.Speed = &speedV
+	req.SessionId = hash(text)
+	req.VoiceType = &chatName
+	req.Speed = parseSpeed(speed)
 
 	rsp, err := client.TextToVoice(req)
 	if err != nil {
-		fmt.Printf("Convert Error: %v\n", err)
-		return nil
+		return nil, err
 	}
 
 	bytes, err := base64.StdEncoding.DecodeString(*rsp.Response.Audio)
 	if err != nil {
-		fmt.Printf("Convert Error: %v\n", err)
-		return nil
+		return nil, err
 	}
 
-	return bytes
+	return bytes, nil
 }
 
-func parseCharName(name string) int64 {
-	i, err := strconv.Atoi(name)
-	if err != nil {
-		fmt.Printf("Convert Warn: use default charName with parseCharName failed: %v\n", err)
-		return int64(601008)
-	}
+func parseSpeed(i int) *float64 {
+	v := float64(0)
 
-	return int64(i)
-}
-
-func parseSpeed(speed string) float64 {
-	i, err := strconv.Atoi(speed)
-	if err != nil {
-		return 0
-	}
-
+	// 从Legado的速度转换为腾讯云TTS的速度
+	// Legoda速度默认为10 取值范围为 [5, 50] 腾讯云默认速度为0, 取值范围为[-2, 6]
+	// 因此做一个简单的分段线性映射即可
 	if i < 10 {
-		return float64(i)*2/5 - 4
+		v = float64(i)*2/5 - 4
 	} else {
-		return float64(i)*3/20 - 1.5
+		v = float64(i)*3/20 - 1.5
 	}
 
+	return &v
 }

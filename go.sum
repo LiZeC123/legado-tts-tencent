@@ -8,3 +8,5 @@ github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.0.1147 h1:6v5
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.0.1147/go.mod h1:r5r4xbfxSaeR04b166HGsBa/R4U3SueirEUpXGuw+Q0=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/tts v1.0.1147 h1:0sITZCti/tgizmgFUWJ/3YQbwL5kgOAj6kFQ8YB150Q=
 github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/tts v1.0.1147/go.mod h1:6z3picL1LjoKvXbiFlV1iQAon5BlngN2tOthCmFsJ2g=
+gopkg.in/natefinch/lumberjack.v2 v2.2.1 h1:bBRl1b0OH9s/DuPhuXpNl+VtCaJXFZ5/uEFST95x9zc=
+gopkg.in/natefinch/lumberjack.v2 v2.2.1/go.mod h1:YD8tP3GAjkrDg1eZH7EGmyESg/lsYskCTPBJVb9jqSc=
