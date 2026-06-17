@@ -27,3 +27,6 @@ go.work.sum
 
 # config
 config.json
+
+# binary
+legado-tts-tencent
