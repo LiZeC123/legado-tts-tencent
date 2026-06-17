@@ -5,21 +5,19 @@ import (
 	"strings"
 )
 
-var gTerminatorRegex *regexp.Regexp
-var gPunctuationRegex *regexp.Regexp
-
-func init() {
+const (
 	// 定义中文终止符号的正则表达式
 	// 包括：。？！；…（省略号）以及换行符
-	terminators := `([。？！；\n]|……)+`
+	terminators = `([。？！；\n]|……)+`
+
+	punctuation = `。？！，、；："'‘’“”（）《》【】「」…·~\-—=+*%￥#@&`
 
 	// 定义中文标点符号的正则表达式
-	punctuation := `^[\s。？！，、；："'‘’“”（）《》【】…·~\-—=+*%￥#@&]+$`
+	allPunctuation = `^[\s` + punctuation + `]+$`
+)
 
-	// 编译正则表达式
-	gTerminatorRegex = regexp.MustCompile(terminators)
-	gPunctuationRegex = regexp.MustCompile(punctuation)
-}
+var gTerminatorRegex = regexp.MustCompile(terminators)
+var gPunctuationRegex = regexp.MustCompile(allPunctuation)
 
 // SplitText 按照中文终止符号分割文本并清理结果
 func SplitText(text string) []string {
@@ -30,6 +28,7 @@ func SplitText(text string) []string {
 	var result []string
 	for _, seg := range segments {
 		trimmed := strings.TrimSpace(seg)
+		trimmed = strings.Trim(trimmed, punctuation) // 移除首尾可能存在的标点符号, 这些对于朗读没有意义
 		if isMeaningfulSegment(trimmed) {
 			result = append(result, trimmed)
 		}

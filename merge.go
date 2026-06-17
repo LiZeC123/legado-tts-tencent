@@ -37,10 +37,17 @@ func MergeWAVBytes(wavs [][]byte) ([]byte, error) {
 	numChans = int(baseDec.NumChans)
 	wavAudioFormat = int(baseDec.WavAudioFormat)
 
-	for _, data := range wavs {
+	for i, data := range wavs {
+		if data == nil {
+			fmt.Printf("跳过第%d段音频, 该部分内容为空", i)
+			continue
+		}
+
 		_, buf, err := decodeWAV(data)
 		if err != nil {
-			return nil, err
+			fmt.Printf("解码第%d段音频失败, 原因: %v", i, err)
+			// 一段失败则跳过这一段, 其他继续处理, 实现尽量交付逻辑
+			continue
 		}
 
 		combinedData = append(combinedData, buf.Data...)

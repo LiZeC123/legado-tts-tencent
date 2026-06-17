@@ -47,19 +47,18 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			defer wg.Done()
 			fmt.Printf("\tProcess Part %v: Len:(%v) %v\n", idx, len(t), t)
 			wavs[idx] = convert(t, chatName, speed)
-			fmt.Printf("\tProcess Part %v: Done\n", idx)
 		}(i, text)
 	}
 	wg.Wait()
 
-	fmt.Printf("Merge Wav\n")
+	
 	rst, err := MergeWAVBytes(wavs)
 	if err != nil {
 		fmt.Printf("Merge Wav Error: %v\n", err)
 		return
 	}
 
-	fmt.Printf("Write Rsp\n")
+	
 	_, err = w.Write(rst)
 	if err != nil {
 		fmt.Printf("Write Error: %v\n", err)
