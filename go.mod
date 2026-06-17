@@ -10,5 +10,5 @@ require (
 
 require (
 	github.com/go-audio/riff v1.0.0 // indirect
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.0.1147 // indirect
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.0.1147
 )

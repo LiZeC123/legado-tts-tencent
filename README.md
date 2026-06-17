@@ -54,11 +54,38 @@ http://192.168.1.8:8000/tts,
 服务启动
 -------------
 
+### 服务器端部署
+
 本项目纯Go实现, 因此仅需要编译并启动项目即可
 
 ```
 go build && ./legado-tts-tencent
 ```
+
+可以将这个项目部署到局域网的NAS中, 从而在局域网使用. 由于此项目完全不包含鉴权逻辑, 因此不建议在公网使用. 如果没有NAS设备可以参考Android本地部署
+
+
+### Android本地部署
+
+GO语言原生支持编译为Android平台的可执行文件, 执行
+
+```
+GOOS=android GOARCH=arm64 go build
+```
+
+在手机上安装[Termux](https://github.com/termux/termux-app/releases), 启动ssh服务后可使用如下指令将可执行文件和配置文件复制到手机的`~/legado`目录下
+
+```
+scp -P 8022 ./legado-tts-tencent ./config.json @192.168.1.6:~/legado
+```
+
+在Termux中进入对应的目录下, 执行
+
+```
+./legado-tts-tencent
+```
+
+启动服务. 
 
 
 腾讯云相关入口

@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"crypto/md5"
 	"encoding/base64"
 	"fmt"
+	"net"
+	"net/http"
 	"strconv"
 
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common"
@@ -11,7 +14,20 @@ import (
 	tts "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/tts/v20190823"
 )
 
+var dialer = &net.Dialer{
+    Resolver: &net.Resolver{
+        PreferGo: true,
+        Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+            // 指定公共 DNS 服务器, 避免交叉编译时手机上的DNS配置不符合预期, 导致无法连接
+            dnsAddr := "223.5.5.5:53"
+            return net.Dial("udp", dnsAddr)
+        },
+    },
+}
+
+
 var client = initClient()
+
 
 func initClient() *tts.Client {
 	config, err := LoadConfig()
@@ -24,7 +40,7 @@ func initClient() *tts.Client {
 	if err != nil {
 		panic(err)
 	}
-
+	c.WithHttpTransport(&http.Transport{DialContext: dialer.DialContext})
 	return c
 }
 
